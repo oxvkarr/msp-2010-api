@@ -18,8 +18,6 @@ const { run } = require("./LogChat.js");
 const { generateTicket } = require("../Utils/Ticket.js");
 const { connection } = require("mongoose");
 
-let cooldown = new Set();
-
 exports.data = {
 	SOAPAction: "CreateNewUser",
 	needTicket: false,
@@ -27,12 +25,6 @@ exports.data = {
 };
 
 exports.run = async (request, _, IP) => {
-	if (cooldown.has(IP)) {
-		await setError(
-			"You have already created an account within the hour. Please wait before creating a new one."
-		);
-		return { statuscode: 429 };
-	}
 
 	for (let i in request.actor) {
 		if (isNaN(request.actor[i] && typeof request.actor[i] !== "string"))
@@ -307,11 +299,6 @@ exports.run = async (request, _, IP) => {
 		console.error("[CreateNewUser] LogChat failed");
 		console.error(error);
 	}
-
-	cooldown.add(IP);
-	setTimeout(() => {
-		cooldown.delete(IP);
-	}, 3600000);
 
 	return buildXML(
 		"CreateNewUser",
