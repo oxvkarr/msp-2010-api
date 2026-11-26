@@ -17,6 +17,29 @@ const { sanitizeJSON } = require("./Utils/Util.js");
 const { deleteValue, setValue } = require("./Utils/Globals.js");
 const { setError, clearError } = require("./Utils/ErrorManager.js");
 
+// Fill missing starter assets after connecting. Never overwrite catalogue entries
+// that the server owner has already edited or reset existing ID counters.
+async function ensureStarterCatalog() {
+	const { eyeModel, noseModel, mouthModel, clothModel } = require("./Utils/Schemas.js");
+	const catalog = [
+		[eyeModel, "EyeId", require("./seed/msp2010/eyes.json")],
+		[noseModel, "NoseId", require("./seed/msp2010/noses.json")],
+		[mouthModel, "MouthId", require("./seed/msp2010/mouths.json")],
+		[clothModel, "ClothesId", require("./seed/msp2010/clothes.json")]
+	];
+	for (const [model, key, entries] of catalog) {
+		if (!entries.length) continue;
+		const result = await model.bulkWrite(entries.map(entry => ({
+			updateOne: {
+				filter: { [key]: entry[key] },
+				update: { $setOnInsert: entry },
+				upsert: true
+			}
+		})));
+		console.log(`[Starter catalog] ${model.collection.name}: ${result.upsertedCount} inserted`);
+	}
+}
+
 const useCluster = process.env.CLUSTER_ENABLED === "true";
 
 if (cluster.isMaster && useCluster) {
@@ -194,9 +217,10 @@ if (cluster.isMaster && useCluster) {
 			);
 		} else {
 			await connect(mongoUri, mongoOptions)
-				.then(() =>
-					console.log("Connected to MongoDB - Worker: " + process.pid)
-				)
+				.then(async () => {
+					console.log("Connected to MongoDB - Worker: " + process.pid);
+					await ensureStarterCatalog();
+				})
 				.catch(error => {
 					console.log(
 						"An error has occured with MongoDB - Worker: " + process.pid
@@ -211,3 +235,4 @@ if (cluster.isMaster && useCluster) {
 
 	exports.SOAPActions = SOAPActions;
 }
+
