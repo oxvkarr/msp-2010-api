@@ -191,7 +191,6 @@ exports.run = async () => {
 			sortorder: clothe.Sortorder,
 			New: Number(clothe.New) || 0,
 			Discount: clothe.Discount,
-			ColorScheme: clothe.ColorScheme || (Number(clothe.ClothesId) === 1022 ? "0x111111,0x111111" : ""),
 			ClothesCategory: {
 				ClothesCategoryId: clothe.ClothesCategoryId,
 				Name: clothe.ClothesCategoryName,
