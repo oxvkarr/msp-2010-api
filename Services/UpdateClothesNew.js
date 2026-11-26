@@ -8,46 +8,18 @@ exports.data = {
 };
 
 exports.run = async (request, ActorId) => {
-	await idModel.updateMany(
-		{ ActorId: ActorId, IsWearing: 1 },
-		{ IsWearing: 0 }
-	);
-
-	if (typeof request.newWearingItems === "number")
-		return buildXML("UpdateClothesNew");
-	if (
-		request.newWearingItems.ActorClothesRel2.ActorClothesRelId !== undefined
-	) {
-		const item = await idModel.findOne({
-			ActorId: ActorId,
-			ClothesRellId:
-				request.newWearingItems.ActorClothesRel2.ActorClothesRelId
-		});
-		if (!item) return;
-
-		await idModel.updateOne(
-			{
-				ClothesRellId:
-					request.newWearingItems.ActorClothesRel2.ActorClothesRelId
-			},
-			{ IsWearing: 1 }
-		);
-
-		return buildXML("UpdateClothesNew");
-	}
-
-	for (let cloth of request.newWearingItems.ActorClothesRel2) {
-		const item = await idModel.findOne({
-			ActorId: ActorId,
-			ClothesRellId: cloth.ActorClothesRelId
-		});
-		if (!item) continue;
-
-		await idModel.updateOne(
-			{ ClothesRellId: cloth.ActorClothesRelId },
-			{ IsWearing: 1 }
-		);
-	}
+	const raw = request.newWearingItems;
+	const rels = typeof raw === "number" ? [] : raw && raw.ActorClothesRel2;
+	if (!Array.isArray(rels) && (!rels || typeof rels !== "object"))
+		return { statuscode: 400 };
+	const items = Array.isArray(rels) ? rels : [rels];
+	const ids = items.map(item => Number(item.ActorClothesRelId));
+	if (ids.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length)
+		return { statuscode: 400 };
+	if (ids.length && await idModel.countDocuments({ ActorId, ClothesRellId: { $in: ids }, IsRecycled: 0 }) !== ids.length)
+		return { statuscode: 400 };
+	await idModel.updateMany({ ActorId, IsWearing: 1 }, { $set: { IsWearing: 0 } });
+	if (ids.length) await idModel.updateMany({ ActorId, ClothesRellId: { $in: ids } }, { $set: { IsWearing: 1 } });
 
 	return buildXML("UpdateClothesNew");
 };

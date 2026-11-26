@@ -28,16 +28,17 @@ const run = async () => {
 	await connect(uri);
 
 	const collections = [
-		[clothModel, "clothes"],
-		[eyeModel, "eyes"],
-		[noseModel, "noses"],
-		[mouthModel, "mouths"]
+		[clothModel, "clothes", "ClothesId"],
+		[eyeModel, "eyes", "EyeId"],
+		[noseModel, "noses", "NoseId"],
+		[mouthModel, "mouths", "MouthId"]
 	];
 
-	for (const [model, name] of collections) {
+	for (const [model, name, key] of collections) {
 		const docs = readJson(name);
-		await model.deleteMany({});
-		if (docs.length) await model.insertMany(docs);
+		if (docs.length) await model.bulkWrite(docs.map(doc => ({ updateOne: {
+			filter: { [key]: doc[key] }, update: { $setOnInsert: doc }, upsert: true
+		} })));
 		console.log(`[seed:msp2010] ${name}: ${docs.length}`);
 	}
 
@@ -45,7 +46,7 @@ const run = async () => {
 	for (const item of ids) {
 		await collectionIdModel.updateOne(
 			{ _id: item._id },
-			{ $set: { sequence_value: item.sequence_value } },
+			{ $setOnInsert: { sequence_value: item.sequence_value } },
 			{ upsert: true }
 		);
 	}

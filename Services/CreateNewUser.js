@@ -25,6 +25,11 @@ exports.data = {
 };
 
 exports.run = async (request, _, IP) => {
+	if (connection.readyState !== 1) return { statuscode: 503 };
+	if (!request.actor || typeof request.actor.Name !== "string" ||
+		!request.actor.Name.trim() || !(request.actor.Password || request.password))
+		return { statuscode: 400 };
+	if (!process.env.CUSTOMCONNSTR_SaltDB) return { statuscode: 503 };
 
 	for (let i in request.actor) {
 		if (isNaN(request.actor[i] && typeof request.actor[i] !== "string"))
@@ -113,7 +118,7 @@ exports.run = async (request, _, IP) => {
 
 	let hash = pbkdf2Sync(
 		`MSPRETRO,${password}`,
-		process.env.CUSTOMCONNSTR_SaltDB || "msp2010-db-salt",
+		process.env.CUSTOMCONNSTR_SaltDB,
 		1000,
 		64,
 		"sha512"
@@ -252,7 +257,7 @@ exports.run = async (request, _, IP) => {
 	);
 
 	let dateLogin = new Date();
-	let dateTicket = dateLogin;
+	let dateTicket = new Date(dateLogin);
 	dateTicket.setHours(dateTicket.getHours() + 72);
 	dateTicket = dateTicket.getTime();
 

@@ -9,7 +9,7 @@ exports.generateTicket = (ActorId, password, IP) => {
 	*/
 
 	return sign(
-		{ ActorId: ActorId, Password: password, IP: IP },
+		{ ActorId: ActorId, IP: IP },
 		getTicketSalt(),
 		{ expiresIn: "1d" }
 	);
@@ -46,12 +46,13 @@ exports.validateTicket = ticket => {
 };
 
 function getTicketSalt() {
-	return (
+	const secret = (
 		process.env.CUSTOMCONNSTR_TicketSalt ||
 		process.env.CUSTOMCONNSTR_SaltClient ||
-		process.env.CUSTOMCONNSTR_SaltDB ||
-		"msp2010-ticket-salt"
+		process.env.CUSTOMCONNSTR_SaltDB
 	);
+	if (!secret) throw new Error("Ticket signing secret is not configured");
+	return secret;
 }
 
 /*

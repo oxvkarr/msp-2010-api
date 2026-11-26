@@ -6,6 +6,7 @@ const { buildXML } = require("../Utils/XML.js");
 const { generateTicket } = require("../Utils/Ticket.js");
 const { setValue } = require("../Utils/Globals.js");
 const { run } = require("./LogChat.js");
+const { connection } = require("mongoose");
 
 exports.data = {
 	SOAPAction: "Login",
@@ -14,6 +15,11 @@ exports.data = {
 };
 
 exports.run = async (request, _, IP) => {
+	if (connection.readyState !== 1 || !process.env.CUSTOMCONNSTR_SaltDB)
+		return { statuscode: 503 };
+	if (typeof request.username !== "string" || typeof request.password !== "string" ||
+		!request.username.trim() || !request.password)
+		return { statuscode: 400 };
 	let hash = pbkdf2Sync(
 		`MSPRETRO,${request.password}`,
 		process.env.CUSTOMCONNSTR_SaltDB,
@@ -69,7 +75,7 @@ exports.run = async (request, _, IP) => {
 		);
 
 	let dateLogin = new Date();
-	let dateTicket = dateLogin;
+	let dateTicket = new Date(dateLogin);
 	dateTicket.setHours(dateTicket.getHours() + 24);
 	dateTicket = dateTicket.getTime();
 	const ticket = generateTicket(user.ActorId, request.password, IP);

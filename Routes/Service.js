@@ -103,7 +103,7 @@ exports.run = async (req, res) => {
 				parsed,
 				ActorId,
 				IP,
-				ticketData.data.Password
+				""
 			);
 
 			if (
@@ -127,19 +127,16 @@ exports.run = async (req, res) => {
 			res.send(xml);
 		} else {
 			const parsed = parseRawXml(req.body);
-			console.log(
-				`${action} is not coded! args: ${JSON.stringify(parsed)}`
-			); // if a ticket exists, it is not redacted
+			console.log(`${action} is not coded!`);
 
 			await setError(
-				`The API requested by the game is not yet complete, but it will be fixed soon.\n\n[SOAPAction]: ${action}\n[Args]: ${JSON.stringify(parsed)}`,
+				`The API requested by the game is not yet complete.\n\n[SOAPAction]: ${action}`,
 				false
 			);
 			return res.sendStatus(404);
 		}
 	} catch (Error) {
 		console.error(`[Date] ${new Date()}`);
-		console.error(`[Request] ${JSON.stringify(req.body)}`);
 		console.error(Error);
 
 		await setError(
