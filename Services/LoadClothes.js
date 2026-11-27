@@ -68,15 +68,17 @@ exports.run = async request => {
 	}
 
 	for (let item of items) {
+		const wearableSlot = ({ 1: 2, 2: 3, 3: 4, 10: 5 })[Number(item.ClothesCategoryId)];
+		const filename = stripSwfExtension(item.Filename || item.SWF);
 		itemsArray.push({
 			ClothesId: item.ClothesId,
 			Name: item.Name,
-			SWF: item.SWF,
+			SWF: wearableSlot ? filename : item.SWF,
 			ClothesCategoryId: item.ClothesCategoryId,
 			Price: item.Price,
 			ShopId: request.shopId,
 			SkinId: item.SkinId,
-			Filename: stripSwfExtension(item.Filename),
+			Filename: filename,
 			Scale: item.Scale,
 			Vip: item.Vip,
 			RegNewUser: item.RegNewUser,
@@ -86,9 +88,9 @@ exports.run = async request => {
 			ClothesCategory: {
 				ClothesCategoryId: item.ClothesCategoryId,
 				Name: item.ClothesCategoryName,
-				SlotTypeId: item.SlotTypeId,
+				SlotTypeId: wearableSlot || item.SlotTypeId,
 				SlotType: {
-					SlotTypeId: item.SlotTypeId,
+					SlotTypeId: wearableSlot || item.SlotTypeId,
 					Name: item.ClothesCategoryName
 				}
 			}
