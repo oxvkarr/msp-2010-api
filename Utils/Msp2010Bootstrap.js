@@ -39,23 +39,13 @@ const upsertSeeds = async () => {
 			const { BuyBy, ...rest } = doc;
 			await model.updateOne(
 				{ [Object.keys(doc).includes("ClothesId") ? "ClothesId" : Object.keys(doc).includes("EyeId") ? "EyeId" : Object.keys(doc).includes("NoseId") ? "NoseId" : "MouthId"]: doc.ClothesId || doc.EyeId || doc.NoseId || doc.MouthId },
-				{ $set: rest, $setOnInsert: { BuyBy: Array.isArray(BuyBy) ? BuyBy : [] } },
+				{ $setOnInsert: { ...rest, ...(name === "clothes" ? { BuyBy: Array.isArray(BuyBy) ? BuyBy : [] } : {}) } },
 				{ upsert: true }
 			);
 		}
 		console.log(`[bootstrap] ${name}: ${docs.length} upserted`);
 	}
 
-	// ids
-	const ids = readJson("ids");
-	for (const item of ids) {
-		await collectionIdModel.updateOne(
-			{ _id: item._id },
-			{ $set: { sequence_value: item.sequence_value } },
-			{ upsert: true }
-		);
-	}
-	if (ids.length) console.log(`[bootstrap] ids: ${ids.length}`);
 };
 
 const promoteModerators = async () => {
@@ -76,14 +66,6 @@ const promoteModerators = async () => {
 		}
 	}
 
-	const anyMod = await userModel.findOne({ LevelModerator: { $gte: 1 } });
-	if (!anyMod) {
-		const oldest = await userModel.find({}).sort({ "Profile.Created": 1, ActorId: 1 }).limit(1);
-		if (oldest.length) {
-			await userModel.updateOne({ ActorId: oldest[0].ActorId }, { $set: { LevelModerator: 3 } });
-			promoted.push(oldest[0].Name || String(oldest[0].ActorId));
-		}
-	}
 	if (promoted.length) console.log("[bootstrap] promoted moderators:", promoted.join(", "));
 };
 
@@ -141,10 +123,5 @@ exports.ensureMsp2010Data = async () => {
 		await promoteModerators();
 	} catch (e) {
 		console.error("[bootstrap] promoteModerators failed", e);
-	}
-	try {
-		await seedDefaultClothesForUsers();
-	} catch (e) {
-		console.error("[bootstrap] seedDefaultClothesForUsers failed", e);
 	}
 };

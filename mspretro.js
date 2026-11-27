@@ -15,7 +15,7 @@ const { BlobServiceClient } = require("@azure/storage-blob");
 
 const { sanitizeJSON } = require("./Utils/Util.js");
 const { ensureMsp2010Data } = require("./Utils/Msp2010Bootstrap.js");
-const { grantFreePurchase } = require("./Utils/FreePurchase.js");
+
 const { deleteValue, setValue } = require("./Utils/Globals.js");
 const { setError, clearError } = require("./Utils/ErrorManager.js");
 
@@ -107,24 +107,6 @@ if (cluster.isMaster && useCluster) {
 			soapActions: Object.keys(SOAPActions)
 		});
 	});
-
-	const handleClaimFreeVip = async (req, res) => {
-		const actorId = Number(req.query.actorId || (req.body && req.body.actorId));
-		const key = String(req.query.key || (req.body && req.body.key) || "");
-		if (!actorId || !key) return res.status(400).json({ ok: false, message: "missing params" });
-		const secret = process.env.MSP_INTERNAL_SECRET;
-		if (secret && req.header("X-Internal-Secret") !== secret)
-			return res.status(403).json({ ok: false, message: "forbidden" });
-		try {
-			const result = await grantFreePurchase(actorId, key);
-			res.json(result);
-		} catch (e) {
-			console.error("[claim-free-vip]", e);
-			res.status(500).json({ ok: false, message: e.message });
-		}
-	};
-	app.get("/api/claim-free-vip", handleClaimFreeVip);
-	app.post("/api/claim-free-vip", handleClaimFreeVip);
 
 	app.get("/WebService/Service.asmx", (req, res) => {
 		res.type("text/plain").send(

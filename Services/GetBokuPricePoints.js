@@ -75,16 +75,44 @@ exports.run = async (_, __, IP) => {
 		currencySymbol: getCurrencySymbol(currency).symbol, //"€",
 		currencySymbolOrientation: getCurrencySymbol(currency).orientation, // R or L
 		keyPriceArray: {
-			// Price in cents (free)
+			// Price in cents
 			KeyPrice: [
-				{ key: "2000", price: 0 },
-				{ key: "3000", price: 0 },
-				{ key: "6000", price: 0 },
-				{ key: "14000", price: 0 },
-				{ key: "2001", price: 0 },
-				{ key: "3001", price: 0 },
-				{ key: "6001", price: 0 },
-				{ key: "14001", price: 0 }
+				/* {
+        key: "1000", // 1 week VIP
+        price: 500
+      }, */
+				{
+					key: "2000", // 1 week VIP
+					price: prices["2000"]
+				},
+				{
+					key: "3000", // 1 month VIP
+					price: prices["3000"]
+				},
+				{
+					key: "6000", // 1 year VIP
+					price: prices["6000"]
+				},
+				{
+					key: "14000", // 3 months VIP
+					price: prices["14000"]
+				},
+				{
+					key: "2001", // 10.000 StarCoins
+					price: prices["2001"]
+				},
+				{
+					key: "3001", // 50.000 StarCoins
+					price: prices["3001"]
+				},
+				{
+					key: "6001", // 400.000 StarCoins
+					price: prices["6001"]
+				},
+				{
+					key: "14001", // 1.000.000 StarCoins
+					price: prices["14001"]
+				}
 			]
 		}
 	});
