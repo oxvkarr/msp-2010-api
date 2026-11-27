@@ -207,7 +207,7 @@ function router(authenticate, options = {}) {
         next.res.send(s.drain());
         if (next.op === 'close') { s.close(); sessions.delete(id); return; }
       } catch (error) {
-        if (process.env.RTMPT_DEBUG === '1') console.log('[RTMPT DEBUG]', error.message);
+        console.log('[RTMPT] rejected frame:', String(error.message).slice(0, 100));
         if (!next.res.headersSent) next.res.status(400).end(); s.close(); sessions.delete(id); return;
       }
     }
