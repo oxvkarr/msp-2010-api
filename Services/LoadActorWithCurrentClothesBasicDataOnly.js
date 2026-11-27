@@ -1,6 +1,20 @@
 const { userModel, giftModel, boyfriendModel } = require("../Utils/Schemas.js");
 const { buildLevel, formatDate, addDays } = require("../Utils/Util.js");
 const { buildXML } = require("../Utils/XML.js");
+const { basename } = require("path");
+
+const normalizeCloth = cloth => {
+	const fileName = basename(String(cloth.Filename || cloth.SWF || ""), ".swf").replace(/\s*\([^)]*\)\s*$/, "");
+	const aliases = { top_2_Honey: "top2_Honey", top_3_Honey: "top3_Honey", top_4_Honey: "Top4", Honey_bottoms_10: "Honey_Female_bottoms_10", Honey_bottoms_9: "Honey_Female_bottoms_9" };
+	const slotTypeId = ({ 1: 2, 2: 3, 3: 4, 10: 5 })[Number(cloth.ClothesCategoryId)];
+	const category = cloth.ClothesCategory;
+	return {
+		...cloth,
+		SWF: aliases[fileName] || fileName,
+		Filename: `${fileName}.swf`,
+		...(category && slotTypeId ? { ClothesCategory: { ...category, SlotTypeId: slotTypeId, SlotType: { ...category.SlotType, SlotTypeId: slotTypeId } } } : {})
+	};
+};
 
 exports.data = {
 	SOAPAction: "LoadActorWithCurrentClothesBasicDataOnly",
@@ -241,6 +255,9 @@ exports.run = async request => {
 	]);
 
 	user = user[0];
+	if (user && Array.isArray(user.ActorClothesRels)) {
+		user.ActorClothesRels = user.ActorClothesRels.map(rel => rel.Cloth ? { ...rel, Cloth: normalizeCloth(rel.Cloth) } : rel);
+	}
 
 	if (!user)
 		return buildXML("LoadActorWithCurrentClothesBasicDataOnly", {
