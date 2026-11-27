@@ -1,5 +1,6 @@
 const { clothModel } = require("../Utils/Schemas.js");
 const { buildXML } = require("../Utils/XML.js");
+const { stripSwfExtension } = require("../Utils/Util.js");
 
 exports.data = {
 	SOAPAction: "LoadClothes",
@@ -31,7 +32,7 @@ exports.run = async request => {
 	switch (request.shopId) {
 		case 1:
 			items = await clothModel.find({
-				ShopId: 2,
+				ShopId: { $in: [1, 2] },
 				SkinId: { $in: [0, request.skinId] },
 				IsHidden: 0
 			});
@@ -75,7 +76,7 @@ exports.run = async request => {
 			Price: item.Price,
 			ShopId: request.shopId,
 			SkinId: item.SkinId,
-			Filename: item.Filename,
+			Filename: stripSwfExtension(item.Filename),
 			Scale: item.Scale,
 			Vip: item.Vip,
 			RegNewUser: item.RegNewUser,

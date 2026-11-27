@@ -14,30 +14,16 @@ const { BlobServiceClient } = require("@azure/storage-blob");
 // const { EmailClient } = require("@azure/communication-email");
 
 const { sanitizeJSON } = require("./Utils/Util.js");
+const { ensureMsp2010Data } = require("./Utils/Msp2010Bootstrap.js");
+const { grantFreePurchase } = require("./Utils/FreePurchase.js");
 const { deleteValue, setValue } = require("./Utils/Globals.js");
 const { setError, clearError } = require("./Utils/ErrorManager.js");
 
 // Fill missing starter assets after connecting. Never overwrite catalogue entries
 // that the server owner has already edited or reset existing ID counters.
 async function ensureStarterCatalog() {
-	const { eyeModel, noseModel, mouthModel, clothModel } = require("./Utils/Schemas.js");
-	const catalog = [
-		[eyeModel, "EyeId", require("./seed/msp2010/eyes.json")],
-		[noseModel, "NoseId", require("./seed/msp2010/noses.json")],
-		[mouthModel, "MouthId", require("./seed/msp2010/mouths.json")],
-		[clothModel, "ClothesId", require("./seed/msp2010/clothes.json")]
-	];
-	for (const [model, key, entries] of catalog) {
-		if (!entries.length) continue;
-		const result = await model.bulkWrite(entries.map(entry => ({
-			updateOne: {
-				filter: { [key]: entry[key] },
-				update: { $setOnInsert: entry },
-				upsert: true
-			}
-		})));
-		console.log(`[Starter catalog] ${model.collection.name}: ${result.upsertedCount} inserted`);
-	}
+	const { ensureMsp2010Data } = require("./Utils/Msp2010Bootstrap.js");
+	await ensureMsp2010Data();
 }
 
 const useCluster = process.env.CLUSTER_ENABLED === "true";
@@ -121,6 +107,24 @@ if (cluster.isMaster && useCluster) {
 			soapActions: Object.keys(SOAPActions)
 		});
 	});
+
+	const handleClaimFreeVip = async (req, res) => {
+		const actorId = Number(req.query.actorId || (req.body && req.body.actorId));
+		const key = String(req.query.key || (req.body && req.body.key) || "");
+		if (!actorId || !key) return res.status(400).json({ ok: false, message: "missing params" });
+		const secret = process.env.MSP_INTERNAL_SECRET;
+		if (secret && req.header("X-Internal-Secret") !== secret)
+			return res.status(403).json({ ok: false, message: "forbidden" });
+		try {
+			const result = await grantFreePurchase(actorId, key);
+			res.json(result);
+		} catch (e) {
+			console.error("[claim-free-vip]", e);
+			res.status(500).json({ ok: false, message: e.message });
+		}
+	};
+	app.get("/api/claim-free-vip", handleClaimFreeVip);
+	app.post("/api/claim-free-vip", handleClaimFreeVip);
 
 	app.get("/WebService/Service.asmx", (req, res) => {
 		res.type("text/plain").send(
@@ -219,7 +223,7 @@ if (cluster.isMaster && useCluster) {
 			await connect(mongoUri, mongoOptions)
 				.then(async () => {
 					console.log("Connected to MongoDB - Worker: " + process.pid);
-					await ensureStarterCatalog();
+					await ensureMsp2010Data();
 				})
 				.catch(error => {
 					console.log(

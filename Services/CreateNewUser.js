@@ -124,15 +124,34 @@ exports.run = async (request, _, IP) => {
 		"sha512"
 	).toString("hex");
 
-	if (isMongoReady) {
-		for (const clothe of collectCreateUserClothes(request.clothes)) {
-			await makeClothesRellId(clothe, ActorId);
-		}
-	}
-
 	let SkinId;
 	if (request.actor.SkinSWF === "femaleskin") SkinId = 1;
 	else SkinId = 2;
+
+	if (isMongoReady) {
+		const collected = collectCreateUserClothes(request.clothes);
+		if (collected.length) {
+			for (const clothe of collected) {
+				await makeClothesRellId(clothe, ActorId);
+			}
+		} else {
+			// Seed default starter clothes for the new user.
+			const defaults = await clothModel.find({
+				RegNewUser: 1,
+				IsHidden: 0,
+				SkinId: { $in: [0, SkinId] }
+			});
+			const byCategory = {};
+			for (const c of defaults) {
+				if (!byCategory[c.ClothesCategoryId]) byCategory[c.ClothesCategoryId] = c;
+			}
+			for (const cat of [1, 2, 3, 10]) {
+				const c = byCategory[cat];
+				if (!c) continue;
+				await makeClothesRellId({ ClothesId: c.ClothesId, Color: c.ColorScheme || "" }, ActorId);
+			}
+		}
+	}
 
 	if (isMongoReady && !(await noseModel.findOne({
 			NoseId: request.actor.NoseId,

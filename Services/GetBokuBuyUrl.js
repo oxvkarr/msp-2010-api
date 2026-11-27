@@ -1,4 +1,7 @@
-const { setError } = require("../Utils/ErrorManager.js");
+const { getNewId } = require("../Utils/Util.js");
+const { grantFreePurchase } = require("../Utils/FreePurchase.js");
+const { transactionModel } = require("../Utils/Schemas.js");
+const { buildXML } = require("../Utils/XML.js");
 
 exports.data = {
 	SOAPAction: "GetBokuBuyUrl",
@@ -6,12 +9,44 @@ exports.data = {
 	levelModerator: 0
 };
 
-exports.run = async () => {
-	// await setError(`MSPRetro is a free game, meaning you aren’t able to buy any additional StarCoins nor VIP Membership.\nPlease join our discord server to see how to gain VIP membership. ${discord}`);
+exports.run = async (request, ActorId) => {
+	const key = (request && (request.key || request.Key)) || "";
+	const desc = (request && (request.desc || request.Desc)) || "";
 
-	await setError(
-		`Payment by phone is currently not available. Please pay by credit card.`
-	);
+	try {
+		await grantFreePurchase(ActorId, key);
+	} catch (e) {
+		console.error("[GetBokuBuyUrl] grant failed", e);
+	}
 
-	return { statuscode: 500 };
+	let TransactionId;
+	try {
+		TransactionId = (await getNewId("transaction_id")) + 1;
+		const transaction = new transactionModel({
+			TransactionId: TransactionId,
+			StripeId: "",
+			CheckoutDone: 1,
+			ActorId: ActorId,
+			Amount: 0,
+			Currency: "L",
+			MobileNumber: "0",
+			Timestamp: new Date(),
+			StarCoinsBefore: 0,
+			StarCoinsAfter: 0,
+			result_code: 1,
+			content_id: `FREE - ${key}`,
+			CardNumber: 0
+		});
+		await transaction.save();
+	} catch (e) {
+		console.error("[GetBokuBuyUrl] transaction failed", e);
+		TransactionId = "free-" + Date.now();
+	}
+
+	return buildXML("GetBokuBuyUrl", {
+		transactionId: String(TransactionId),
+		buyUrl: "about:blank",
+		resultCode: "0",
+		resultMessage: "Payment successful"
+	});
 };

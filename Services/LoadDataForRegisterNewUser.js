@@ -13,13 +13,10 @@ const { connection } = require("mongoose");
 const { basename } = require("path");
 
 const swfFileName = clothe =>
-	basename(String(clothe.Filename || clothe.SWF || ""), ".swf").replace(
-		/\s*\([^)]*\)\s*$/,
-		""
-	);
+	basename(String(clothe.Filename || clothe.SWF || ""), ".swf");
 
 const swfClassName = clothe => {
-	const base = swfFileName(clothe);
+	const base = swfFileName(clothe).replace(/\s*\([^)]*\)\s*$/, "");
 	const aliases = {
 		top_2_Honey: "top2_Honey",
 		top_3_Honey: "top3_Honey",
@@ -173,18 +170,17 @@ exports.run = async () => {
 	}));
 	const wearableSlotTypeId = categoryId => ({ 1: 2, 2: 3, 3: 4, 10: 5 }[Number(categoryId)] || categoryId);
 	const clothesArr = clothes.map(clothe => {
-		const swfName = swfClassName(clothe);
 		const fileName = swfFileName(clothe);
 		const slotTypeId = wearableSlotTypeId(clothe.ClothesCategoryId);
 		return ({
 			ClothesId: clothe.ClothesId,
 			Name: clothe.Name,
-			SWF: swfName,
+			SWF: fileName,
 			ClothesCategoryId: clothe.ClothesCategoryId,
 			Price: clothe.Price,
 			ShopId: clothe.ShopId,
 			SkinId: clothe.SkinId,
-			Filename: `${fileName}.swf`,
+			Filename: fileName,
 			Scale: clothe.Scale,
 			Vip: Number(clothe.Vip) || 0,
 			RegNewUser: clothe.RegNewUser,

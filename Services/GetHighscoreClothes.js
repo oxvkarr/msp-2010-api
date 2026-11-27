@@ -1,5 +1,6 @@
 const { clothModel } = require("../Utils/Schemas.js");
 const { buildXML } = require("../Utils/XML.js");
+const { stripSwfExtension } = require("../Utils/Util.js");
 
 exports.data = {
 	SOAPAction: "GetHighscoreClothes",
@@ -8,7 +9,6 @@ exports.data = {
 };
 
 exports.run = async request => {
-	let clothes;
 	let match;
 
 	if (request.shopType === "clothes") {
@@ -17,34 +17,21 @@ exports.run = async request => {
 			IsHidden: 0,
 			BuyBy: { $exists: true, $not: { $size: 0 } }
 		};
-
-		clothes = await clothModel.aggregate([
-			{
-				$match: {
-					IsHidden: 0,
-					BuyBy: { $exists: true, $not: { $size: 0 } }
-				}
-			},
-			{ $addFields: { len: { $size: "$BuyBy" } } },
-			{ $sort: { len: -1 } },
-			{ $skip: request.pageindex * 7 },
-			{ $limit: 7 }
-		]);
 	} else {
 		match = {
 			ShopId: { $in: [2000, 2001, 2002, 2003, 2004, 2005, 2006] },
 			IsHidden: 0,
 			BuyBy: { $exists: true, $not: { $size: 0 } }
 		};
-
-		clothes = await clothModel.aggregate([
-			{ $match: match },
-			{ $addFields: { len: { $size: "$BuyBy" } } },
-			{ $sort: { len: -1 } },
-			{ $skip: request.pageindex * 7 },
-			{ $limit: 7 }
-		]);
 	}
+
+	const clothes = await clothModel.aggregate([
+		{ $match: match },
+		{ $addFields: { len: { $size: "$BuyBy" } } },
+		{ $sort: { len: -1 } },
+		{ $skip: request.pageindex * 7 },
+		{ $limit: 7 }
+	]);
 
 	let clothesArray = [];
 
@@ -54,7 +41,7 @@ exports.run = async request => {
 			clothesName: clothe.Name,
 			categoryName: clothe.ClothesCategoryName,
 			SWF: clothe.SWF,
-			Filename: clothe.Filename,
+			Filename: stripSwfExtension(clothe.Filename),
 			Vip: clothe.Vip,
 			Price: clothe.Price,
 			ClothesCategoryId: clothe.ClothesCategoryId,

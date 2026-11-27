@@ -1,5 +1,6 @@
 const { idModel, clothModel } = require("../Utils/Schemas.js");
 const { buildXML } = require("../Utils/XML.js");
+const { stripSwfExtension } = require("../Utils/Util.js");
 
 exports.data = {
 	SOAPAction: "GetMyRoomClothes",
@@ -36,7 +37,7 @@ exports.run = async request => {
 				Price: cloth.Price,
 				ShopId: cloth.ShopId,
 				SkinId: cloth.SkinId,
-				Filename: cloth.Filename,
+				Filename: stripSwfExtension(cloth.Filename),
 				Scale: cloth.Scale,
 				Vip: cloth.Vip,
 				RegNewUser: cloth.RegNewUser,

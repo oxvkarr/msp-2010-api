@@ -674,6 +674,7 @@ exports.getProductByKey = key => {
 	}
 };
 
+exports.stripSwfExtension = value => String(value == null ? "" : value).replace(/\.swf$/i, "");
 exports.getCurrencySymbol = currency => {
 	switch (currency) {
 		default:
