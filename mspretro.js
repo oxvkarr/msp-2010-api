@@ -72,6 +72,12 @@ if (cluster.isMaster && useCluster) {
 	let SOAPActions = {};
 	let API = {};
 
+	const { validateTicket } = require("./Utils/Ticket.js");
+	app.use("/rtmpt", require("./realtime/rtmpt").router((ticket, actorId) => {
+		const result = validateTicket(ticket);
+		return result.isValid && Number(result.data.ActorId) === actorId;
+	}, { requireClientKey: true }));
+
 	app.use(bodyParser.urlencoded({ extended: false }));
 	app.use("/StripeWebhook", bodyParser.raw({ type: "*/*" }));
 	app.use(bodyParser.json());
