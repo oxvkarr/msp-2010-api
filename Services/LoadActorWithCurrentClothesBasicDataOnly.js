@@ -281,7 +281,6 @@ exports.run = async request => {
 			ActorAnimationRels: {},
 			ActorMusicRels: {},
 			ActorBackgroundRels: {},
-			BoyFriend: {},
 			Eye: {
 				EyeId: 1,
 				Name: "The Man",
@@ -316,7 +315,7 @@ exports.run = async request => {
 	});
 
 	if (!boyfriend) {
-		BoyFriend = {};
+		BoyFriend = null;
 		BoyfriendId = 0;
 		BoyfriendStatus = 0;
 	} else {
@@ -367,6 +366,7 @@ exports.run = async request => {
 		NumberOfAutographsGiven: user.NumberOfAutographsGiven,
 		TimeOfLastAutographGiven: formatDate(
 			user.TimeOfLastAutographGiven,
+			true,
 			true
 		),
 		FacebookId: user.FacebookId,
@@ -382,7 +382,7 @@ exports.run = async request => {
 		ActorAnimationRels: {},
 		ActorMusicRels: {},
 		ActorBackgroundRels: {},
-		BoyFriend: BoyFriend,
+		...(BoyFriend ? { BoyFriend } : {}),
 		Eye: {
 			EyeId: user.Eye.EyeId,
 			Name: user.Eye.Name,
