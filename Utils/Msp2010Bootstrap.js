@@ -109,11 +109,25 @@ const seedDefaultClothesForUsers = async () => {
 	if (created) console.log("[bootstrap] seeded default clothes relations:", created);
 };
 
+// Earlier startup code could reset counters. Raise them to existing IDs, never lower them.
+const repairIdCounters = async () => {
+  for (const [model, field, sequence] of [
+    [userModel, "ActorId", "actor_id"],
+    [idModel, "ClothesRellId", "rell_clothes_id"]
+  ]) {
+    const highest = await model.findOne({ [field]: { $type: "number" } }).sort({ [field]: -1 }).select(field).lean();
+    const value = highest ? Number(highest[field]) : 0;
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error("Invalid existing ID");
+    await collectionIdModel.updateOne({ _id: sequence }, { $max: { sequence_value: value } }, { upsert: true });
+  }
+};
+
 exports.ensureMsp2010Data = async () => {
 	if (connection.readyState !== 1) {
 		console.log("[bootstrap] Mongo not ready, skipping");
 		return;
 	}
+	await repairIdCounters();
 	try {
 		await upsertSeeds();
 	} catch (e) {
