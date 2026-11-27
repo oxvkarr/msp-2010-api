@@ -20,6 +20,10 @@ services:
         value: https://pub-2ec8e3c2f0a24e46ab1defac06482eb3.r2.dev/2010
       - key: CORS_ORIGINS
         value: https://pub-2ec8e3c2f0a24e46ab1defac06482eb3.r2.dev,http://127.0.0.1:80,http://localhost:80
+      - key: MODERATOR_NAMES
+        sync: false
+      - key: MSP_INTERNAL_SECRET
+        sync: false
       - key: CUSTOMCONNSTR_URIMongoDB
         sync: false
       - key: CUSTOMCONNSTR_SaltDB
