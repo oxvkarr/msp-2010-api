@@ -181,6 +181,14 @@ class Session {
 function router(authenticate, options = {}) {
   const app = express.Router(); const sessions = new Map(); const objects = new Map(); const opens = new Map();
   const cleanup = () => { const cutoff = Date.now() - SESSION_TTL; for (const [id, s] of sessions) if (s.updated < cutoff) { s.close(); sessions.delete(id); } for (const [name,o] of objects) if (!o.sessions.size) objects.delete(name); for (const [ip,item] of opens) if (item.expires < Date.now()) opens.delete(ip); };
+  app.get('/presence', (_req, res) => {
+    cleanup();
+    const online = new Set();
+    for (const session of sessions.values()) {
+      if (session.auth) online.add(session.auth);
+    }
+    res.set('Cache-Control', 'no-store').json({ online: online.size });
+  });
   app.post(/^\/(fcs\/ident2|open\/1|(?:send|idle|close)\/[0-9]{1,10}\/\d+)$/, express.raw({type:'*/*',limit:MAX_BODY}), (req, res) => {
     cleanup(); res.set('Cache-Control', 'no-store'); res.type('application/x-fcs');
     if (req.path === '/fcs/ident2') return res.status(404).end();
