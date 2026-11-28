@@ -8,5 +8,5 @@ exports.run = async (request, actorId) => {
     await setError(result.message);
     return { statuscode: 500 };
   }
-  return buildXML("GetBokuBuyUrl", { transactionId: "", buyUrl: "about:blank", resultCode: "0", resultMessage: "Moderator VIP activated" });
+  return buildXML("GetBokuBuyUrl", { transactionId: result.transactionId, buyUrl: "about:blank", resultCode: "0", resultMessage: result.message });
 };
