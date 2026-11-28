@@ -304,7 +304,7 @@ const buildActorClothesRel = (rel, cloth) => {
 			Price: cloth.Price || 0,
 			ShopId: cloth.ShopId || 0,
 			SkinId: cloth.SkinId || 0,
-			Filename: asset.Filename,
+			Filename: baseSwfName(asset.Filename),
 			Scale: cloth.Scale || 1,
 			Vip: cloth.Vip || 0,
 			RegNewUser: cloth.RegNewUser || 0,
