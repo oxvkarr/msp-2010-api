@@ -135,7 +135,10 @@ class Session {
       while (p < body.length) { let v; [v, p] = readAmf(body, p); args.push(v); }
       if (args[0] !== 'connect') return;
       const id = Number(args[3]); const ticket = args[4];
-      if (this.auth || args[2]?.app !== 'HelloServer' || !Number.isSafeInteger(id) || id < 1 || !this.authenticate(ticket, id)) throw Error('unauthorized connection');
+      // Installed desktop clients use rtmpt://helloserver without a path.
+      const app = args[2]?.app;
+      const supportedApp = app === 'HelloServer' || app === '' || (args[2] && app == null);
+      if (this.auth || !supportedApp || !Number.isSafeInteger(id) || id < 1 || !this.authenticate(ticket, id)) throw Error('unauthorized connection');
       this.auth = id;
       const window = Buffer.alloc(4); window.writeUInt32BE(2500000);
       this.queue(frame(5, window, 2)); this.queue(frame(6, Buffer.concat([window, Buffer.from([2])]), 2));
