@@ -10,50 +10,30 @@ exports.data = {
 };
 
 exports.run = async (request, ActorId) => {
-	for (let i in request.movie) {
-		if (isNaN(request.movie[i] && typeof request.movie[i] !== "string"))
-			request.movie[i] = "";
-	}
+	const movie = request?.movie;
+	if (!movie || movie.MovieId == null || movie.MovieId === "" || !Number.isSafeInteger(Number(movie.MovieId)) || Number(movie.MovieId) < 0)
+		return { statuscode: 400 };
+	const suppliedActors = movie.MovieActorRels?.MovieActorRel;
+	const actors = suppliedActors == null || suppliedActors === ""
+		? []
+		: Array.isArray(suppliedActors) ? suppliedActors : [suppliedActors];
+	if (!(await isMovieActorSecure(actors))) return { statuscode: 400 };
 
-	if (request.movie.MovieId != 0) {
-		const movie = await movieModel.findOne({
-			MovieId: request.movie.MovieId,
-			ActorId: ActorId,
-			State: 0
-		});
-		if (!movie) return;
-
-		if (
-			request.movie.MovieActorRels.MovieActorRel.MovieActorRelId ===
-				undefined &&
-			!(await isMovieActorSecure(
-				request.movie.MovieActorRels.MovieActorRel
-			))
-		)
-			return;
-
-		await movieModel.updateOne(
-			{ MovieId: request.movie.MovieId },
+	if (movie.MovieId != 0) {
+		const result = await movieModel.updateOne(
+			{ MovieId: movie.MovieId, ActorId, State: 0 },
 			{
-				Name: request.movie.Name,
-				MovieData: request.movie.MovieData,
-				ActorClothesData: request.movie.ActorClothesData,
-				MovieActorRels: request.movie.MovieActorRels.MovieActorRel,
-				Scenes: request.movie.Scenes
+				Name: movie.Name,
+				MovieData: movie.MovieData,
+				ActorClothesData: movie.ActorClothesData,
+				MovieActorRels: actors,
+				Scenes: movie.Scenes
 			}
 		);
 
-		return buildXML("SaveMovie", request.movie.MovieId);
+		if (!(result.matchedCount ?? result.n)) return { statuscode: 404 };
+		return buildXML("SaveMovie", movie.MovieId);
 	} else {
-		if (
-			request.movie.MovieActorRels.MovieActorRel.MovieActorRelId ===
-				undefined &&
-			!(await isMovieActorSecure(
-				request.movie.MovieActorRels.MovieActorRel
-			))
-		)
-			return;
-
 		const MovieId = (await getNewId("movie_id")) + 1;
 		const shardDir = Math.floor(MovieId / 10000);
 
@@ -62,12 +42,12 @@ exports.run = async (request, ActorId) => {
 			`/movie-snapshots/${shardDir}/${MovieId}.jpg`
 		);
 
-		const movie = new movieModel({
+		const draft = new movieModel({
 			MovieId: MovieId,
-			Name: request.movie.Name,
+			Name: movie.Name,
 			ActorId: ActorId,
-			Guid: request.movie.Guid,
-			State: request.movie.State,
+			Guid: movie.Guid,
+			State: 0,
 			WatchedTotalCount: 0,
 			WatchedActorCount: 0,
 			RatedCount: 0,
@@ -76,17 +56,17 @@ exports.run = async (request, ActorId) => {
 			PublishedDate: new Date(0),
 			AverageRating: 0,
 			StarCoinsEarned: 0,
-			MovieData: request.movie.MovieData,
-			Complexity: request.movie.Complexity, // Complexity should be used to calculate the fame
+			MovieData: movie.MovieData,
+			Complexity: movie.Complexity, // Complexity should be used to calculate the fame
 			CompetitionDate: new Date(0),
 			CompetitionId: 0,
 			CompetitionVotes: [],
-			ActorClothesData: request.movie.ActorClothesData,
-			MovieActorRels: request.movie.MovieActorRels.MovieActorRel,
-			Scenes: request.movie.Scenes,
+			ActorClothesData: movie.ActorClothesData,
+			MovieActorRels: actors,
+			Scenes: movie.Scenes,
 			ActorWatched: []
 		});
-		await movie.save();
+		await draft.save();
 
 		await createTodo(ActorId, 0, false, MovieId, ActorId, 0, 0, 0);
 
@@ -98,16 +78,9 @@ async function isMovieActorSecure(MovieActorRels) {
 	// we should check if the actor is VIP or not, since the actor limit ins't the same (non VIP: 6, VIP: 8)
 	if (MovieActorRels.length > 8) return false;
 
-	let existingActor = [];
-
-	for (let MovieActor of MovieActorRels) {
-		if (!(await userModel.findOne({ ActorId: MovieActor.ActorId })))
-			return false;
-
-		if (existingActor.includes(MovieActor.ActorId)) return false;
-
-		existingActor.push(MovieActor.ActorId);
-	}
-
-	return true;
+	const ids = MovieActorRels.map(actor => Number(actor?.ActorId));
+	if (ids.some(id => !Number.isSafeInteger(id) || id < 1) || new Set(ids).size !== ids.length)
+		return false;
+	if (!ids.length) return true;
+	return (await userModel.countDocuments({ ActorId: { $in: ids } })) === ids.length;
 }
